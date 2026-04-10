@@ -26,17 +26,31 @@ def dashboard():
             # JSON input
             if "data" in request.form and request.form["data"]:
                 input_data = json.loads(request.form["data"])
+                
+                print(input_data)  # Debugging line
 
-                if isinstance(input_data, list):
-                    for idx, row in enumerate(input_data):
-                        state = {"input_data": row, "contract": contract}
-                        result = graph.invoke(state)
+                # 🔥 FIX: convert single object → list
+                if isinstance(input_data, dict):
+                    input_data = [input_data]
 
-                        batch_results.append({
-                            "row_id": idx,
-                            "input": row,
-                            "result": result
-                        })
+                for idx, row in enumerate(input_data):
+                    print("Processing row:", row)
+
+                    state = {
+                        "input_data": row,
+                        "contract": contract,
+                        "status": "PASS",
+                        "errors": [],
+                        "semantic_issues": []
+                    }
+
+                    result = graph.invoke(state)
+
+                    batch_results.append({
+                        "row_id": idx,
+                        "input": row,
+                        "result": result
+                    })
 
             # CSV input
             elif "file" in request.files:
@@ -104,6 +118,7 @@ def chat():
 
     ERRORS:
     {result.get('errors')}
+
 
     USER QUESTION:
     {query}

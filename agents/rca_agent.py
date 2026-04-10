@@ -1,15 +1,44 @@
 from llm.llm_model import call_llm
-from services.vector_store import retrieve_memory
+import json
+
 
 def rca_agent(state):
-    past = retrieve_memory(str(state["errors"]))
+    errors = state.get("errors")
+    input_data = state.get("input_data")
+
+    # 🔥 Reduce token size (important)
+    small_input = dict(list(input_data.items())[:5]) if input_data else {}
 
     prompt = f"""
-    Current Error: {state['errors']}
-    Past Similar Cases: {past}
-    Data: {state['input_data']}
+    You are a senior data quality engineer.
 
-    Explain root cause deeply.
+    TASK:
+    Perform Root Cause Analysis (RCA) for the given validation error.
+
+    RULES:
+    - Explain WHY the error occurred
+    - Identify WHICH field caused the issue
+    - Be precise and technical
+    - Keep answer short (3–4 lines max)
+    - Do NOT hallucinate
+
+    ------------------------
+    INPUT DATA:
+    {json.dumps(small_input, indent=2)}
+
+    VALIDATION ERROR:
+    {errors}
+    ------------------------
+
+    OUTPUT FORMAT:
+    - Problem:
+    - Cause:
+    - Impact:
     """
 
-    return {**state, "rca": call_llm(prompt)}
+    rca = call_llm(prompt)
+
+    return {
+        **state,
+        "rca": rca
+    }

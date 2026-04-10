@@ -1,14 +1,47 @@
 from llm.llm_model import call_llm
-from services.vector_store import retrieve_memory
+import json
+
 
 def fix_agent(state):
-    past = retrieve_memory(state["rca"])
+    errors = state.get("errors")
+    rca = state.get("rca")
+    input_data = state.get("input_data")
+
+    # 🔥 Reduce input size (avoid token issues)
+    small_input = dict(list(input_data.items())[:5]) if input_data else {}
 
     prompt = f"""
-    Issue: {state['rca']}
-    Past fixes: {past}
+    You are a data quality expert.
 
-    Suggest exact fix.
+    TASK:
+    Suggest a precise fix for the given data issue.
+
+    RULES:
+    - Be specific and actionable
+    - If it's a data issue → suggest corrected value
+    - If it's schema issue → suggest change
+    - Keep response short (max 3 points)
+
+    ------------------------
+    INPUT DATA:
+    {json.dumps(small_input, indent=2)}
+
+    ERROR:
+    {errors}
+
+    ROOT CAUSE:
+    {rca}
+    ------------------------
+
+    OUTPUT FORMAT:
+    - Issue:
+    - Fix:
+    - Example (if possible):
     """
 
-    return {**state, "suggestions": call_llm(prompt)}
+    suggestions = call_llm(prompt)
+
+    return {
+        **state,
+        "suggestions": suggestions
+    }
